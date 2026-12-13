@@ -7,6 +7,7 @@
 - Commands go to the gateway ahead of reads waiting; a reading of all areas is not started twice over, and stops after three areas in a row do not answer, so a gateway that hangs does not pile up reads in front of commands.
 - The DyNet port is connected again after 30 s of silence once it has sent heartbeats, rather than after the many minutes TCP keepalive takes to notice a dead connection.
 - The settings page no longer gets the gateway password: a saved one shows as dots and is kept when left as it is. The README asks for a password on Matterbridge's frontend if others can reach it.
+- Publishing: checked, built and packed in a job that cannot publish; only the tarball reaches the job with npm's publishing token, which installs nothing but a pinned npm and runs by hand on main only. CI installs with `npm ci`; actions are pinned to commits and kept current by Dependabot.
 
 ## 0.2.1 — 2026-11-08
 

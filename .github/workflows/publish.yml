@@ -7,51 +7,65 @@ name: Publish
 
 # Or run by hand (Actions → Publish → Run workflow, on main): it stages the
 # version in package.json, then makes its release and tag (v<version>).
+
+# Two jobs: the package is checked, built and packed in one that cannot
+# publish (no OIDC token, read-only), and only that tarball goes to npm from
+# the other, which installs nothing but a pinned npm.
 on:
   release:
     types: [published]
   workflow_dispatch:
 
-permissions:
-  contents: write # to make the GitHub release when run by hand
-  id-token: write # for npm's trusted publishing and provenance
+permissions: {}
 
 concurrency:
   group: publish
   cancel-in-progress: false
 
 jobs:
-  publish:
-    name: Publish to npm
+  build:
+    name: Check, build and pack
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v5
+      - name: Run by hand only on main
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run Publish on main, not on $GITHUB_REF"
+          exit 1
 
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
 
-      # Staged publishing needs npm 11.15.0 or later.
-      - name: Update npm
-        run: npm install -g npm@latest
+      - name: The version
+        id: version
+        run: echo "version=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
 
       - name: The release tag is the package's version
         if: github.event_name == 'release'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          tag="${GITHUB_REF_NAME#v}"
-          version="$(node -p 'require("./package.json").version')"
-          if [ "$tag" != "$version" ]; then
-            echo "::error::Release tag $GITHUB_REF_NAME does not match package.json version $version"
+          if [ "${GITHUB_REF_NAME#v}" != "$VERSION" ]; then
+            echo "::error::Release tag $GITHUB_REF_NAME does not match package.json version $VERSION"
             exit 1
           fi
 
       - name: The version is not on npm yet
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          version="$(node -p 'require("./package.json").version')"
-          if npm view "matterbridge-dynalite@$version" version >/dev/null 2>&1; then
-            echo "::error::matterbridge-dynalite $version is already on npm: raise the version in package.json first"
+          if npm view "matterbridge-dynalite@$VERSION" version >/dev/null 2>&1; then
+            echo "::error::matterbridge-dynalite $VERSION is already on npm: raise the version in package.json first"
             exit 1
           fi
 
@@ -59,20 +73,54 @@ jobs:
       - name: Install
         run: |
           npm install -g matterbridge
-          npm install
+          npm ci
           npm link matterbridge
 
-      - name: Typecheck, build and test
+      - name: Typecheck, build, test and pack
         run: |
           npm run typecheck
           npm run clean
           npm run build
           npm test
+          npm pack --ignore-scripts
+          sha256sum matterbridge-dynalite-*.tgz
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: matterbridge-dynalite-*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Stage on npm
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # to make the GitHub release when run by hand
+      id-token: write # for npm's trusted publishing and provenance
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      # Staged publishing needs npm 11.15.0 or later. Pinned: this job can publish.
+      - name: npm
+        run: npm install -g npm@11.21.3
 
       # A pre-release goes out under "next", so Matterbridge keeps installing
       # the last full release.
       - name: Stage on npm
-        run: npm stage publish ${{ github.event.release.prerelease && '--tag next' || '' }}
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          TAG: ${{ github.event.release.prerelease && 'next' || 'latest' }}
+        run: npm stage publish "./matterbridge-dynalite-$VERSION.tgz" --tag "$TAG"
 
       # Run by hand: the release this would otherwise have started from. Made
       # with the workflow's own token, it starts no second run.
@@ -80,7 +128,8 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
-          version="$(node -p 'require("./package.json").version')"
-          notes="$(awk -v v="## $version " 'index($0, v) == 1 { on = 1; next } on && /^## / { exit } on' CHANGELOG.md)"
-          gh release create "v$version" --target "$GITHUB_SHA" --title "$version" --notes "${notes:-See CHANGELOG.md.}"
+          notes="$(gh api "repos/$GITHUB_REPOSITORY/contents/CHANGELOG.md?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw' \
+            | awk -v v="## $VERSION " 'index($0, v) == 1 { on = 1; next } on && /^## / { exit } on')"
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$VERSION" --notes "${notes:-See CHANGELOG.md.}"

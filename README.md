@@ -152,11 +152,10 @@ To try a local build in Matterbridge, run `matterbridge -add /path/to/matterbrid
 ### Releasing
 
 1. Set the new version in `package.json` (and in `CHANGELOG.md`), and push it.
-2. Make a GitHub release with the tag `v<version>`, e.g. `v0.1.0`.
-
+2. Make a GitHub release with the tag `v<version>`, e.g. `v0.1.0` (or run *Publish* by hand on main, which makes the release).
 3. Approve it on npmjs.com (*Staged Packages*, with 2FA) or with `npm stage approve <id>`.
 
-The *Publish* workflow tests it and stages it on npm through trusted publishing (no token in the repository); nothing goes live until a maintainer approves it. A release marked as a pre-release goes out under the `next` tag, so Matterbridge keeps offering the last full release.
+The *Publish* workflow tests, builds and packs it in a job that cannot publish, then stages that tarball on npm through trusted publishing (no token in the repository) from a job that installs nothing but a pinned npm; nothing goes live until a maintainer approves it. The tarball's sha256 is in the first job's log, to compare with what npm shows before approving. A release marked as a pre-release goes out under the `next` tag, so Matterbridge keeps offering the last full release.
 
 ## Licence
 
