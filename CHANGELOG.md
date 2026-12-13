@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- DyNet2 0x11, a channel faded to a preset (as a wall panel does), is read: the channel lights are read back once the fade is done, not at the next poll (an hour when live).
+
 ## 0.2.1 — 2026-11-08
 
 - Heard on the bus: an area the bus told only presets of is asked of the gateway once whether it has a temperature, so heating areas are offered as thermostats rather than lights. Until it has answered, both are offered.

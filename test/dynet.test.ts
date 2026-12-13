@@ -73,6 +73,15 @@ group('DyNet2 as read off a gateway', () => {
     expect(decode(bytes('ac 03 55 c3 00 46 00 0e ff 0d 00 00 00 00 ff 27'))).toMatchObject({ kind: 'request', area: 14, asks: 'setpoint' });
   });
 
+  it('reads a channel faded to a preset (0x11)', () => {
+    // Read off a bus: heating areas switching a channel between presets 1 and 4, with a 2 s fade.
+    expect(decode(bytes('ac 04 11 c3 00 24 00 0f ff 00 00 01 00 04 00 00 c8 00 f3 83'))).toMatchObject({ kind: 'preset', area: 15, channel: 1, preset: 4, fade: 2 });
+    expect(describe(decode(bytes('ac 04 11 c3 00 24 00 10 ff 00 00 02 00 01 00 00 00 00 66 ba')))).toBe('area 16 ch 2: → preset 1');
+    const all = decode(dynet2Packet([0xac, 0x04, 0x11, 0xc3, 0x00, 0x24, 0x00, 0x10, 0xff, 0x00, 0xff, 0xff, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00]));
+    expect(all).toMatchObject({ kind: 'preset', area: 16, preset: 1 });
+    expect(all).not.toHaveProperty('channel'); // 0xFFFF: every channel
+  });
+
   it('reads a device saying it has started', () => {
     // Captured on 12D after the gateway was reset; Dynalite's monitor: "Reply Device reset (F/W Version v01.46, IPv4 Address: 10.10.2.100 …)".
     const hello = bytes('ac 0a 81 c3 00 46 aa 55 55 00 00 00 01 46 ef ef 01 00 03 0a 0a 02 64 fe 80 00 00 00 00 00 00 02 01 c0 ff fe 30 19 02 00 00 00 6a c0');

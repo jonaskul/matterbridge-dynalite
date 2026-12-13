@@ -125,6 +125,16 @@ describe('the bus', () => {
     expect(api.getLevel).toHaveBeenCalledTimes(2);
   });
 
+  it('reads the channels after a channel is faded to a preset (0x11)', async () => {
+    const { bridge, api, lights } = setup();
+    bridge.handleEvent(decode(dynet2Packet([0xac, 0x04, 0x11, 0xc3, 0x00, 0x24, 0x00, 0x09, 0xff, 0x00, 0x00, 0x01, 0x00, 0x04, 0x00, 0x00, 0xc8, 0x00]))); // ch 1 → preset 4 over 2 s
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(api.getLevel).not.toHaveBeenCalled(); // not before the fade is done
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(api.getLevel).toHaveBeenCalledTimes(2);
+    expect(lights[0]).toEqual(['dynalite-home-a9-c1', { on: true, level: 40 }]);
+  });
+
   it('leaves alone an area it does not show', () => {
     const { bridge, lights, thermostats } = setup();
     bridge.handleEvent({ kind: 'preset', area: 99, preset: 1, packet: new Uint8Array() });
