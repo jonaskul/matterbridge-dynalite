@@ -85,6 +85,20 @@ describe('the gateway over HTTP', () => {
     expect(most).toBe(1);
   });
 
+  it('sends a command before the reads waiting', async () => {
+    const { host, seen } = await gateway((_u, _r, res) => setTimeout(() => res.end('p=1'), 10));
+    const gw = new GatewayHttp({ host });
+    await Promise.all([gw.getPreset(1), gw.getPreset(2), gw.getPreset(3), gw.setPreset(4, 1), gw.setPreset(5, 1)]);
+    // The first read was on its way already; the commands, in their order, go next.
+    expect(seen.map((u) => `${u.pathname} ${u.searchParams.get('a')}`)).toEqual([
+      '/GetDyNet.cgi 1',
+      '/SetDyNet.cgi 4',
+      '/SetDyNet.cgi 5',
+      '/GetDyNet.cgi 2',
+      '/GetDyNet.cgi 3',
+    ]);
+  });
+
   it('sends Basic authentication when set', async () => {
     let auth: string | undefined;
     const { host } = await gateway((_u, req, res) => {

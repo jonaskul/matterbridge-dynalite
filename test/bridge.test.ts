@@ -71,6 +71,29 @@ describe('the devices of a gateway', () => {
     await new GatewayBridge(gateways[0], failing, { light: () => undefined, thermostat: () => undefined }, log, { readAfterMs: 0, staggerMs: 0 }).refreshAll();
     expect(warnings).toEqual([expect.stringMatching(/1 of 1 areas did not answer \(timed out\)\. Is 50000 the gateway's web server\?/)]);
   });
+
+  it('stop asking a gateway that does not answer, until the next reading', async () => {
+    const areas = [1, 2, 3, 4, 5, 6].map((area) => ({ area }));
+    const { gateways } = readConfig({ gateways: [{ name: 'Home', host: 'gw', areas }] });
+    const warnings: string[] = [];
+    const getPreset = vi.fn(async () => Promise.reject(new Error('timed out')));
+    const log = { info: () => undefined, debug: () => undefined, warn: (m: string) => void warnings.push(m) };
+    const bridge = new GatewayBridge(gateways[0], { getPreset } as unknown as GatewayApi, { light: () => undefined, thermostat: () => undefined }, log, { readAfterMs: 0, staggerMs: 0 });
+    await bridge.refreshAll();
+    expect(getPreset).toHaveBeenCalledTimes(3);
+    expect(warnings).toEqual([expect.stringMatching(/3 of 6 areas did not answer \(timed out\)\. After 3 in a row, the other 3 are left to the next reading\./)]);
+  });
+
+  it('are not read twice over when a reading is still going', async () => {
+    const { bridge, api } = setup();
+    let answer: (p: number) => void = () => undefined;
+    vi.mocked(api.getLevel).mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    const first = bridge.refreshAll();
+    await bridge.refreshAll(); // left out: the first is waiting on the gateway
+    answer(40);
+    await first;
+    expect(api.getLevel).toHaveBeenCalledTimes(2); // area 9's two channels, once each
+  });
 });
 
 describe('the bus', () => {

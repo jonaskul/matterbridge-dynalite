@@ -68,6 +68,8 @@ export interface Device {
 export const READ_AFTER_MS = 1500;
 /** Between areas when reading them all, so the gateway is not swamped (ms). */
 export const STAGGER_MS = 500;
+/** Areas in a row that do not answer before a reading of all areas stops. */
+export const GIVE_UP_AFTER = 3;
 
 const quietLog: Logger = { info: () => undefined, warn: () => undefined, debug: () => undefined };
 
@@ -84,6 +86,7 @@ export class GatewayBridge {
   private pollTimer?: NodeJS.Timeout;
   private live?: DynetLive;
   private stopped = false;
+  private refreshing = false;
 
   constructor(
     readonly gateway: Gateway,
@@ -269,16 +272,44 @@ export class GatewayBridge {
     this.reads.set(area, t);
   }
 
+  /**
+   * Read every area, one after another. A round still going when the next is
+   * due is not doubled; and once GIVE_UP_AFTER areas in a row have not
+   * answered, the rest wait for the next round: a gateway that is down is not
+   * asked about every area, each taking its time to fail.
+   */
   async refreshAll(): Promise<void> {
+    if (this.refreshing) {
+      this.log.debug(`${this.gateway.name}: the last reading of all areas is not done yet; this one is left out`);
+      return;
+    }
+    this.refreshing = true;
+    try {
+      await this.readAll();
+    } finally {
+      this.refreshing = false;
+    }
+  }
+
+  private async readAll(): Promise<void> {
     let failed = 0;
+    let inRow = 0;
+    let left = 0;
     let first = '';
-    for (const [i, area] of [...this.byArea.keys()].entries()) {
+    const areas = [...this.byArea.keys()];
+    for (const [i, area] of areas.entries()) {
       if (this.stopped) return;
+      if (inRow >= GIVE_UP_AFTER) {
+        left = areas.length - i;
+        break;
+      }
       if (i > 0 && this.timing.staggerMs > 0) await sleep(this.timing.staggerMs);
       try {
         await this.refreshArea(area);
+        inRow = 0;
       } catch (err) {
         failed++;
+        inRow++;
         first ||= (err as Error).message;
         this.log.debug(`${this.gateway.name}: area ${area}: ${(err as Error).message}`);
       }
@@ -286,7 +317,8 @@ export class GatewayBridge {
     if (failed) {
       const port = /:(\d+)$/.exec(this.gateway.host)?.[1];
       const hint = port && !['80', '443'].includes(port) ? ` Is ${port} the gateway's web server? Its web pages are usually on 80; leave the port out of the address.` : '';
-      this.log.warn(`${this.gateway.name}: ${failed} of ${this.byArea.size} areas did not answer (${first}).${hint}`);
+      const rest = left ? ` After ${GIVE_UP_AFTER} in a row, the other ${left} are left to the next reading.` : '';
+      this.log.warn(`${this.gateway.name}: ${failed} of ${this.byArea.size} areas did not answer (${first}).${rest}${hint}`);
     }
   }
 

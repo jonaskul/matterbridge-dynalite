@@ -3,8 +3,9 @@
  * an area's state when the bus has not told it.
  *
  * The gateway answers one request at a time and is slow when busy, so requests
- * are queued and sent one after another. A read that times out is tried once
- * more; a command is not, since it may have gone through.
+ * are queued and sent one after another, commands ahead of reads: a light
+ * switched in Matter does not wait behind a round of reads. A read that times
+ * out is tried once more; a command is not, since it may have gone through.
  */
 
 import http from 'node:http';
@@ -53,8 +54,14 @@ function number(value: string | undefined): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
+interface Queued {
+  command: boolean;
+  run: () => Promise<void>;
+}
+
 export class GatewayHttp {
-  private queue: Promise<unknown> = Promise.resolve();
+  private readonly waiting: Queued[] = [];
+  private busy = false;
   private readonly timeoutMs: number;
 
   constructor(private readonly options: GatewayHttpOptions) {
@@ -113,15 +120,28 @@ export class GatewayHttp {
   }
 
   private command(params: Record<string, string | number>): Promise<Record<string, string>> {
-    return this.get('SetDyNet.cgi', params);
+    return this.get('SetDyNet.cgi', params, true);
   }
 
-  /** One request, after any before it. */
-  private get(endpoint: string, params: Record<string, string | number>): Promise<Record<string, string>> {
-    const run = () => this.request(endpoint, params);
-    const result = this.queue.then(run, run);
-    this.queue = result.catch(() => undefined);
-    return result;
+  /** One request, once those before it are done: a command after the commands waiting, but before any read. */
+  private get(endpoint: string, params: Record<string, string | number>, command = false): Promise<Record<string, string>> {
+    return new Promise((resolve, reject) => {
+      const job: Queued = { command, run: () => this.request(endpoint, params).then(resolve, reject) };
+      const at = command ? this.waiting.findIndex((j) => !j.command) : -1;
+      if (at === -1) this.waiting.push(job);
+      else this.waiting.splice(at, 0, job);
+      void this.next();
+    });
+  }
+
+  private async next(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      for (let job = this.waiting.shift(); job; job = this.waiting.shift()) await job.run();
+    } finally {
+      this.busy = false;
+    }
   }
 
   private request(endpoint: string, params: Record<string, string | number>): Promise<Record<string, string>> {
