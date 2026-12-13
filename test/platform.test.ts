@@ -29,6 +29,9 @@ let httpServer: http.Server;
 let dynetServer: net.Server;
 let busSocket: net.Socket | undefined;
 const commands: string[] = [];
+const reads: string[] = [];
+/** The gateway refusing commands (HTTP 500), as when its web server is busy or its password is wrong. */
+let refuseCommands = false;
 let platform: DynalitePlatform;
 
 function until(cond: () => boolean, ms = 5000): Promise<void> {
@@ -50,9 +53,14 @@ beforeAll(async () => {
     const url = new URL(req.url ?? '/', 'http://gw');
     const q = url.searchParams;
     if (url.pathname === '/SetDyNet.cgi') {
+      if (refuseCommands) {
+        res.statusCode = 500;
+        return res.end();
+      }
       commands.push(q.toString());
       return res.end('.');
     }
+    reads.push(q.toString());
     if (q.has('tptr')) return res.end('t=21.00');
     if (q.has('tpsp')) return res.end('t=20.00');
     if (q.has('c')) return res.end('l=40');
@@ -127,6 +135,18 @@ describe('the platform', () => {
     await light.executeCommandHandler('moveToLevelWithOnOff', { level: 127, transitionTime: 10, optionsMask: {}, optionsOverride: {} } as never, 'levelControl' as never, {} as never, light as never);
     await light.executeCommandHandler('off', {} as never, 'onOff' as never, {} as never, light as never);
     expect(commands).toEqual(['a=9&c=1&l=50&f=1000&j=255', 'a=9&c=1&l=0&f=2000&j=255']);
+  });
+
+  it('tells Matter when the gateway does not take a command, and reads the light back', async () => {
+    const light = endpoint('dynalite-home-a9-c1');
+    reads.length = 0;
+    refuseCommands = true;
+    try {
+      await expect(light.executeCommandHandler('on', {} as never, 'onOff' as never, {} as never, light as never)).rejects.toThrow(/HTTP 500/);
+    } finally {
+      refuseCommands = false;
+    }
+    await until(() => reads.includes('a=9&c=1&j=255'), 4000);
   });
 });
 

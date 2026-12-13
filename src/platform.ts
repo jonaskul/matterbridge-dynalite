@@ -173,7 +173,16 @@ export class DynalitePlatform extends MatterbridgeDynamicPlatform {
       'Signify Dynalite',
       model,
     );
-    const fail = (what: string) => (err: Error) => this.log.error(`${device.name}: ${what} failed: ${err.message}`);
+    // A command the gateway did not take: said, the area read back to show where it really is, and (for a
+    // Matter command) thrown, so Matter keeps the state it had and the controller is told it failed.
+    const failed = (what: string, err: Error) => {
+      this.log.error(`${device.name}: ${what} failed: ${err.message}`);
+      bridge.readArea(device.area);
+    };
+    const fail = (what: string) => (err: Error) => {
+      failed(what, err);
+      throw err;
+    };
 
     if (device.kind === 'thermostat') {
       const cfg = device.config.type === 'thermostat' ? device.config : { minSetpoint: 5, maxSetpoint: 30 };
@@ -193,13 +202,13 @@ export class DynalitePlatform extends MatterbridgeDynamicPlatform {
           bridge
             .setSetpoint(device.id, celsius)
             .then((sent) => this.setpointFromGateway.set(device.id, sent))
-            .catch(fail('setting the setpoint'));
+            .catch((err: Error) => failed('setting the setpoint', err)); // written already: the read-back puts it right
         },
         this.log,
       );
       endpoint.addCommandHandler('setpointRaiseLower', async ({ request }) => {
         const current = this.setpointFromGateway.get(device.id) ?? (endpoint.getAttribute('thermostat', 'occupiedHeatingSetpoint') as number) / 100;
-        const sent = await bridge.setSetpoint(device.id, current + request.amount / 10);
+        const sent = await bridge.setSetpoint(device.id, current + request.amount / 10).catch(fail('setting the setpoint'));
         this.setpointFromGateway.set(device.id, sent);
         await endpoint.updateAttribute('thermostat', 'occupiedHeatingSetpoint', Math.round(sent * 100), this.log);
       });

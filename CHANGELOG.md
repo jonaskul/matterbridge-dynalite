@@ -3,6 +3,7 @@
 ## Unreleased
 
 - DyNet2 0x11, a channel faded to a preset (as a wall panel does), is read: the channel lights are read back once the fade is done, not at the next poll (an hour when live).
+- A command the gateway does not take is no longer shown as done: Matter keeps the state it had, the controller is told it failed, and the light is read back.
 
 ## 0.2.1 — 2026-11-08
 
