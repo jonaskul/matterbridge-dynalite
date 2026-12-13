@@ -60,6 +60,8 @@ The plugin has a settings page of its own: the globe button by the plugin in Mat
 
 Saved settings take effect when Matterbridge restarts. Matterbridge's own configuration dialog edits the same settings.
 
+The page never shows a saved gateway password: it stands as dots, and left as it is, it keeps the saved one. Anyone who can open Matterbridge's frontend can still change the settings and have the plugin try any address and port, so set a password for the frontend (Matterbridge's *Settings*) if others can reach it on your network.
+
 ### The settings file
 
 Everything is set in the plugin's settings in the Matterbridge frontend, and saved as `matterbridge-dynalite.config.json`:

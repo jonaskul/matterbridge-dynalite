@@ -173,3 +173,34 @@ export function deviceId(gateway: string, area: number, channel?: number): strin
   const slug = gateway.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'gw';
   return channel === undefined ? `dynalite-${slug}-a${area}` : `dynalite-${slug}-a${area}-c${channel}`;
 }
+
+/**
+ * What the plugin's page gets for a password that is set: never the password
+ * itself, which the page has no need to read, only this in its place. Sent
+ * back unchanged, it stands for the password already saved.
+ */
+export const PASSWORD_KEPT = '\u2022'.repeat(8);
+
+/** The gateways for the plugin's page: every password that is set replaced by PASSWORD_KEPT. */
+export function withoutPasswords(gateways: unknown): unknown[] {
+  if (!Array.isArray(gateways)) return [];
+  return gateways.map((g: Record<string, unknown>) =>
+    g && typeof g === 'object' && typeof g.password === 'string' && g.password !== '' ? { ...g, password: PASSWORD_KEPT } : g,
+  );
+}
+
+/**
+ * A gateway from the plugin's page with its password as saved where the page
+ * sent PASSWORD_KEPT: found by the gateway's name, or by its address if it was
+ * renamed. With neither found, no password.
+ */
+export function withPassword<T>(gateway: T, saved: unknown): T {
+  const g = gateway as Record<string, unknown> | undefined;
+  if (!g || typeof g !== 'object' || g.password !== PASSWORD_KEPT) return gateway;
+  const list = (Array.isArray(saved) ? saved : []) as Array<Record<string, unknown>>;
+  const same = (key: 'name' | 'host') => list.find((s) => s && text(s[key]) !== '' && text(s[key]).toLowerCase() === text(g[key]).toLowerCase());
+  const from = same('name') ?? same('host');
+  const password = typeof from?.password === 'string' ? from.password : undefined;
+  const { password: _kept, ...rest } = g;
+  return (password ? { ...rest, password } : rest) as T;
+}

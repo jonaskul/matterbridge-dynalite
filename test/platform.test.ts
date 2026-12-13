@@ -21,6 +21,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import initializePlugin from '../src/module.js';
+import { PASSWORD_KEPT } from '../src/config.js';
 import { type DynalitePlatform, levelToPercent, percentToLevel, uniqueName } from '../src/platform.js';
 
 const bytes = (h: string) => Buffer.from(h.replace(/\s+/g, ''), 'hex');
@@ -84,6 +85,8 @@ beforeAll(async () => {
       {
         name: 'Home',
         host: `127.0.0.1:${(httpServer.address() as AddressInfo).port}`,
+        username: 'admin',
+        password: 'hemmelig',
         dynetPort: (dynetServer.address() as AddressInfo).port,
         areas: [
           { area: 9, name: 'Stairs', type: 'light', channels: [{ channel: 1 }] },
@@ -170,6 +173,22 @@ describe("the plugin's own page", () => {
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ name: 'matterbridge-dynalite', gateways }));
     expect(restart).toHaveBeenCalled();
     expect((await platform.onFetch('PUT', 'config', undefined, {})) as object).toEqual({ saved: false, problems: ['No gateways sent.'] });
+    save.mockRestore();
+    restart.mockRestore();
+  });
+
+  it('never gives out the gateway password, and keeps it when sent back as it was given', async () => {
+    const config = (await platform.onFetch('GET', 'config')) as { gateways: Array<{ password?: string }> };
+    expect(config.gateways[0].password).toBe(PASSWORD_KEPT);
+    expect(JSON.stringify(config)).not.toContain('hemmelig');
+
+    const save = vi.spyOn(platform, 'saveConfig').mockImplementation(() => undefined);
+    const restart = vi.spyOn(platform, 'wssSendRestartRequired').mockImplementation(() => undefined);
+    const sent = (password: string) => [{ ...config.gateways[0], password }];
+    await platform.onFetch('PUT', 'config', undefined, { gateways: sent(PASSWORD_KEPT) });
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ gateways: [expect.objectContaining({ password: 'hemmelig' })] }));
+    await platform.onFetch('PUT', 'config', undefined, { gateways: sent('nytt') });
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ gateways: [expect.objectContaining({ password: 'nytt' })] }));
     save.mockRestore();
     restart.mockRestore();
   });

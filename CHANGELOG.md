@@ -6,6 +6,7 @@
 - A command the gateway does not take is no longer shown as done: Matter keeps the state it had, the controller is told it failed, and the light is read back.
 - Commands go to the gateway ahead of reads waiting; a reading of all areas is not started twice over, and stops after three areas in a row do not answer, so a gateway that hangs does not pile up reads in front of commands.
 - The DyNet port is connected again after 30 s of silence once it has sent heartbeats, rather than after the many minutes TCP keepalive takes to notice a dead connection.
+- The settings page no longer gets the gateway password: a saved one shows as dots and is kept when left as it is. The README asks for a password on Matterbridge's frontend if others can reach it.
 
 ## 0.2.1 — 2026-11-08
 

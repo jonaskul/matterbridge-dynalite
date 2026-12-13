@@ -20,7 +20,7 @@ import {
 import type { AnsiLogger } from 'matterbridge/logger';
 
 import { type Device, GatewayBridge } from './bridge.js';
-import { readConfig } from './config.js';
+import { readConfig, withoutPasswords, withPassword } from './config.js';
 import { probe, type ProbeSettings } from './probe.js';
 import { GatewayHttp } from './gateway.js';
 
@@ -119,22 +119,23 @@ export class DynalitePlatform extends MatterbridgeDynamicPlatform {
 
   /**
    * The settings page's API, at /plugins/matterbridge-dynalite/api/<path>:
-   *   GET config   the gateways as set, and what is wrong with them
+   *   GET config   the gateways as set (a password only as PASSWORD_KEPT), and what is wrong with them
    *   PUT config   save new gateways ({ gateways }); a restart applies them
    *   GET seen     per gateway, every area the bus has told of since start
    *   POST test    try a gateway's address and DyNet port before saving
    */
   override async onFetch(method: string, path?: string, _query?: Record<string, unknown>, body?: unknown): Promise<unknown> {
     if (path === 'config' && method === 'GET') {
-      return { gateways: this.config.gateways ?? [], problems: readConfig(this.config).problems };
+      return { gateways: withoutPasswords(this.config.gateways), problems: readConfig(this.config).problems };
     }
     if (path === 'config' && method === 'PUT') {
       const gateways = (body as { gateways?: unknown })?.gateways;
       if (!Array.isArray(gateways)) return { saved: false, problems: ['No gateways sent.'] };
-      const next = { ...this.config, gateways: gateways as PlatformConfig[string] };
+      const kept = gateways.map((g) => withPassword(g, this.config.gateways));
+      const next = { ...this.config, gateways: kept as PlatformConfig[string] };
       this.saveConfig(next as PlatformConfig);
       if (typeof this.wssSendRestartRequired === 'function') this.wssSendRestartRequired();
-      this.log.info(`Settings saved from the plugin's page (${gateways.length} gateway(s)); restart to apply them`);
+      this.log.info(`Settings saved from the plugin's page (${kept.length} gateway(s)); restart to apply them`);
       return { saved: true, problems: readConfig(next).problems };
     }
     if (path === 'seen' && method === 'GET') {
@@ -147,7 +148,7 @@ export class DynalitePlatform extends MatterbridgeDynamicPlatform {
       }));
     }
     if (path === 'test' && method === 'POST') {
-      const s = body as ProbeSettings | undefined;
+      const s = withPassword(body as ProbeSettings | undefined, this.config.gateways);
       if (!s?.host) return { http: { ok: false, message: 'No address.' } };
       return probe(s);
     }
