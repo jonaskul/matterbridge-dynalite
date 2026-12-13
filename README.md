@@ -147,6 +147,8 @@ npm test
 
 The tests cover the DyNet decoding (with packets captured from real gateways), the HTTP client and the TCP connection against local fakes, and the platform inside a real matter.js server with Matterbridge's test harness.
 
+`test/vectors/vectors.json` holds the DyNet test vectors shared with the Python decoder ([dynet-py](https://github.com/jonaskul/dynet-py), private), taken at a tag: every packet this decoder reads must be read as there. `scripts/update-vectors.sh vX.Y.Z` takes a newer tag (and notes it, with the file's hash, in `test/vectors/VERSION`); look at the diff before committing, since this repository is public.
+
 To try a local build in Matterbridge, run `matterbridge -add /path/to/matterbridge-dynalite` and restart it.
 
 ### Releasing

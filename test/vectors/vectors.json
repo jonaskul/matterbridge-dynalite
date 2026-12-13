@@ -1,0 +1,572 @@
+{
+  "about": "DyNet packets, most as read off real buses (DyNet 1 and DyNet2, one whole packet each, checksum included), and what dynet.py makes of them. Fields left out are not set. Kept by scripts/vectors.py; for any decoder of DyNet to test against.",
+  "version": "0.1.2",
+  "vectors": [
+    {
+      "hex": "ac 02 20 c3 00 46 00 08 ff 00 93 de",
+      "note": "tests/test_dynet.py: LOG",
+      "expect": {
+        "kind": "request",
+        "area": 8,
+        "text": "area 8: preset asked"
+      }
+    },
+    {
+      "hex": "ac 04 23 c3 00 46 00 08 ff 02 00 01 00 00 00 05 00 00 fd eb",
+      "note": "tests/test_dynet.py: LOG",
+      "expect": {
+        "kind": "preset",
+        "area": 8,
+        "preset": 5,
+        "reported": true,
+        "text": "area 8: is at preset 5"
+      }
+    },
+    {
+      "hex": "ac 03 22 c3 00 46 00 08 ff 00 00 01 00 00 33 e2",
+      "note": "tests/test_dynet.py: LOG",
+      "expect": {
+        "kind": "request",
+        "area": 8,
+        "channel": 1,
+        "text": "area 8 ch 1: level asked"
+      }
+    },
+    {
+      "hex": "ac 04 23 c3 00 46 00 08 ff 00 00 01 00 00 00 00 00 00 dc e4",
+      "note": "tests/test_dynet.py: LOG",
+      "expect": {
+        "kind": "channel",
+        "area": 8,
+        "channel": 1,
+        "level": 0.0,
+        "current": 0.0,
+        "reported": true,
+        "text": "area 8 ch 1: at 0 % (going to 0 %)"
+      }
+    },
+    {
+      "hex": "ac 04 82 c3 00 46 aa 55 55 00 0c 00 00 00 00 00 00 00 c8 9b",
+      "note": "tests/test_dynet.py: LOG",
+      "expect": {
+        "kind": "request",
+        "text": "roll call: “who is there?”"
+      }
+    },
+    {
+      "hex": "ac 0a 81 c3 00 46 aa 55 55 00 00 00 01 54 ef ef 01 00 03 c0 00 02 0a fd 00 00 00 00 00 00 01 02 00 5e ff fe 00 53 01 00 00 00 f1 46",
+      "note": "tests/test_dynet.py: test_dynet2_questions_and_answers",
+      "expect": {
+        "kind": "network",
+        "info": {
+          "ipv4": "192.0.2.10",
+          "ipv6": "fd00::1:200:5eff:fe00:5301",
+          "mac": "00:00:5e:00:53:01"
+        },
+        "text": "gateway at 192.0.2.10, fd00::1:200:5eff:fe00:5301 (MAC 00:00:5e:00:53:01)"
+      }
+    },
+    {
+      "hex": "ac 04 10 c3 00 46 00 09 ff 02 00 01 4c 00 00 00 c8 00 21 e8",
+      "note": "tests/test_dynet.py: SET_30",
+      "expect": {
+        "kind": "channel",
+        "area": 9,
+        "channel": 1,
+        "level": 30.0,
+        "fade": 2.0,
+        "text": "area 9 ch 1: → 30 % over 2 s"
+      }
+    },
+    {
+      "hex": "ac 04 23 c3 00 46 00 09 ff 00 00 01 00 00 4c 4c 00 00 fb 7d",
+      "note": "tests/test_dynet.py: ANSWER_30",
+      "expect": {
+        "kind": "channel",
+        "area": 9,
+        "channel": 1,
+        "level": 30.0,
+        "current": 30.0,
+        "reported": true,
+        "text": "area 9 ch 1: at 30 % (going to 30 %)"
+      }
+    },
+    {
+      "hex": "ac 04 10 c3 00 46 00 09 ff 02 00 01 be 00 00 00 c8 00 cd 5a",
+      "note": "tests/test_dynet.py: SET_75",
+      "expect": {
+        "kind": "channel",
+        "area": 9,
+        "channel": 1,
+        "level": 75.0,
+        "fade": 2.0,
+        "text": "area 9 ch 1: → 75 % over 2 s"
+      }
+    },
+    {
+      "hex": "ac 04 23 c3 00 46 00 09 ff 00 00 01 00 00 be be 00 00 19 61",
+      "note": "tests/test_dynet.py: ANSWER_75",
+      "expect": {
+        "kind": "channel",
+        "area": 9,
+        "channel": 1,
+        "level": 75.0,
+        "current": 75.0,
+        "reported": true,
+        "text": "area 9 ch 1: at 75 % (going to 75 %)"
+      }
+    },
+    {
+      "hex": "ac 03 55 c3 00 46 00 0e ff 0c 00 00 00 00 fa 26",
+      "note": "tests/test_dynet.py: test_dynet2_a_thermostat_question",
+      "expect": {
+        "kind": "request",
+        "area": 14,
+        "text": "area 14: temperature asked"
+      }
+    },
+    {
+      "hex": "ac 03 55 c3 00 46 00 0e ff 0d 00 00 00 00 ff 27",
+      "note": "tests/test_dynet.py: test_dynet2_a_thermostat_question",
+      "expect": {
+        "kind": "request",
+        "area": 14,
+        "text": "area 14: setpoint asked"
+      }
+    },
+    {
+      "hex": "ac 03 01 c3 00 46 00 12 ff 00 04 00 00 00 fa ce",
+      "note": "tests/test_dynet.py: SEEN",
+      "expect": {
+        "kind": "preset",
+        "area": 18,
+        "preset": 4,
+        "fade": 0.0,
+        "text": "area 18: → preset 4"
+      }
+    },
+    {
+      "hex": "ac 03 01 c3 00 46 00 18 ff 00 05 00 00 c8 f0 9d",
+      "note": "tests/test_dynet.py: SEEN",
+      "expect": {
+        "kind": "preset",
+        "area": 24,
+        "preset": 5,
+        "fade": 2.0,
+        "text": "area 24: → preset 5 over 2 s"
+      }
+    },
+    {
+      "hex": "ac 03 01 c3 00 46 00 14 ff 00 01 00 00 00 fc cd",
+      "note": "tests/test_dynet.py: SEEN",
+      "expect": {
+        "kind": "preset",
+        "area": 20,
+        "preset": 1,
+        "fade": 0.0,
+        "text": "area 20: → preset 1"
+      }
+    },
+    {
+      "hex": "ac 03 57 c3 00 46 00 12 ff 0c 17 27 00 00 ff 6a",
+      "note": "tests/test_dynet.py: SEEN",
+      "expect": {
+        "kind": "temperature",
+        "area": 18,
+        "temperature": 23.39,
+        "text": "area 18: 23.39 °C"
+      }
+    },
+    {
+      "hex": "ac 03 57 c3 00 46 00 11 ff 0c 17 57 00 00 88 99",
+      "note": "tests/test_dynet.py: SEEN",
+      "expect": {
+        "kind": "temperature",
+        "area": 17,
+        "temperature": 23.87,
+        "text": "area 17: 23.87 °C"
+      }
+    },
+    {
+      "hex": "ac 03 57 c3 00 46 00 13 ff 0c 14 18 00 00 cd 59",
+      "note": "tests/test_dynet.py: SEEN",
+      "expect": {
+        "kind": "temperature",
+        "area": 19,
+        "temperature": 20.24,
+        "text": "area 19: 20.24 °C"
+      }
+    },
+    {
+      "hex": "ac 04 88 c3 00 46 aa 55 55 00 02 12 25 23 ff ff ff 00 da ee",
+      "note": "tests/test_dynet.py: SEEN",
+      "expect": {
+        "kind": "time",
+        "clock": "12:25:23",
+        "text": "time set to 12:25:23"
+      }
+    },
+    {
+      "hex": "ac 03 56 c3 00 46 00 11 ff 0d 15 32 00 00 0a 72",
+      "note": "tests/test_dynet.py: SETPOINT_21_5",
+      "expect": {
+        "kind": "setpoint",
+        "area": 17,
+        "setpoint": 21.5,
+        "text": "area 17: setpoint changed to 21.50 °C"
+      }
+    },
+    {
+      "hex": "ac 03 56 c3 00 46 00 11 ff 0d 16 32 00 00 0e 73",
+      "note": "tests/test_dynet.py: SETPOINT_22_5",
+      "expect": {
+        "kind": "setpoint",
+        "area": 17,
+        "setpoint": 22.5,
+        "text": "area 17: setpoint changed to 22.50 °C"
+      }
+    },
+    {
+      "hex": "ac 04 11 c3 00 24 00 10 ff 00 00 02 00 01 00 00 00 00 66 ba",
+      "note": "tests/test_dynet.py: test_dynet2_0x11_is_a_channel_faded_to_a_preset",
+      "expect": {
+        "kind": "preset",
+        "area": 16,
+        "channel": 2,
+        "preset": 1,
+        "fade": 0.0,
+        "text": "area 16 ch 2: → preset 1"
+      }
+    },
+    {
+      "hex": "ac 04 11 c3 00 24 00 10 ff 00 00 02 00 04 00 00 00 00 75 bd",
+      "note": "tests/test_dynet.py: test_dynet2_0x11_is_a_channel_faded_to_a_preset",
+      "expect": {
+        "kind": "preset",
+        "area": 16,
+        "channel": 2,
+        "preset": 4,
+        "fade": 0.0,
+        "text": "area 16 ch 2: → preset 4"
+      }
+    },
+    {
+      "hex": "ac 04 11 c3 00 24 00 0f ff 00 00 01 00 04 00 00 c8 00 f3 83",
+      "note": "tests/test_dynet.py: test_dynet2_0x11_is_a_channel_faded_to_a_preset",
+      "expect": {
+        "kind": "preset",
+        "area": 15,
+        "channel": 1,
+        "preset": 4,
+        "fade": 2.0,
+        "text": "area 15 ch 1: → preset 4 over 2 s"
+      }
+    },
+    {
+      "hex": "ac 04 11 c3 00 24 00 05 ff 00 00 02 00 04 00 00 c8 00 8c 7a",
+      "note": "tests/test_dynet.py: test_dynet2_0x11_is_a_channel_faded_to_a_preset",
+      "expect": {
+        "kind": "preset",
+        "area": 5,
+        "channel": 2,
+        "preset": 4,
+        "fade": 2.0,
+        "text": "area 5 ch 2: → preset 4 over 2 s"
+      }
+    },
+    {
+      "hex": "ac 04 83 65 00 49 65 00 49 00 00 07 00 01 00 01 00 00 fb 98",
+      "note": "tests/test_dynet.py: test_dali_controller_reports_its_channels",
+      "expect": {
+        "kind": "dali",
+        "text": "DALI progress: 0 %"
+      }
+    },
+    {
+      "hex": "ac 03 51 c3 00 46 00 04 ff 13 00 00 00 00 a7 1f",
+      "note": "tests/test_dynet.py: test_dali_controller_reports_its_channels",
+      "expect": {
+        "kind": "dynet2",
+        "text": "area 4: cascading synchronise"
+      }
+    },
+    {
+      "hex": "ac 05 9b 65 00 49 da 00 01 00 00 00 1a 00 05 00 03 a9 f0 3c 00 00 52 cc",
+      "note": "tests/test_dynet.py: test_a_device_answering_system_builder",
+      "expect": {
+        "kind": "config",
+        "text": "DALIMM2 box 73: memory 0x1a read by System Builder box 1: 00 03 a9 f0 3c"
+      }
+    },
+    {
+      "hex": "ac 04 9d 65 00 49 da 00 01 00 01 25 95 00 00 00 00 00 97 91",
+      "note": "tests/test_dynet.py: test_a_device_answering_system_builder",
+      "expect": {
+        "kind": "config",
+        "text": "DALIMM2 box 73: memory 0x12595 written by System Builder box 1"
+      }
+    },
+    {
+      "hex": "ac 04 9b 4c 00 3e da 00 01 00 00 2a 4b 00 03 ff ff 00 d7 26",
+      "note": "tests/test_dynet.py: test_a_device_answering_system_builder",
+      "expect": {
+        "kind": "config",
+        "text": "DDRC1220FR-GL box 62: memory 0x2a4b read by System Builder box 1: ff ff 00"
+      }
+    },
+    {
+      "hex": "ac 04 81 65 00 49 aa 55 55 01 00 00 02 23 1f 1f 00 00 9a 97",
+      "note": "tests/test_dynet.py: test_a_device_answering_system_builder",
+      "expect": {
+        "kind": "config",
+        "text": "DALIMM2 box 73: signed on (firmware v02.23)"
+      }
+    },
+    {
+      "hex": "ac 04 81 65 00 49 65 00 49 00 00 00 02 23 ff ff 00 00 56 b0",
+      "note": "tests/test_dynet.py: test_a_device_answering_system_builder",
+      "expect": {
+        "kind": "config",
+        "text": "DALIMM2 box 73: reset (firmware v02.23)"
+      }
+    },
+    {
+      "hex": "ac 04 81 b3 00 01 b3 00 01 01 00 00 02 11 ff ff 00 00 c7 ab",
+      "note": "tests/test_dynet.py: test_a_device_answering_system_builder",
+      "expect": {
+        "kind": "config",
+        "text": "DUS90CS box 1: reset (firmware v02.11)"
+      }
+    },
+    {
+      "hex": "ac 04 81 fd 00 18 fd 00 18 01 00 00 03 21 ff ff 00 00 fc 7e",
+      "note": "tests/test_dynet.py: test_a_device_answering_system_builder",
+      "expect": {
+        "kind": "config",
+        "text": "PADPE box 24: reset (firmware v03.21)"
+      }
+    },
+    {
+      "hex": "ac 03 a7 65 00 49 da 00 01 80 00 00 00 00 a1 5f",
+      "note": "tests/test_dynet.py: test_a_device_answering_system_builder",
+      "expect": {
+        "kind": "config",
+        "text": "DALI properties written by System Builder box 1"
+      }
+    },
+    {
+      "hex": "ac 02 80 da 00 01 65 00 19 01 8c 88",
+      "note": "tests/test_dynet.py: test_system_builder_heard_configuring",
+      "expect": {
+        "kind": "config",
+        "text": "DALIMM2 box 25: sign on"
+      }
+    },
+    {
+      "hex": "ac 02 80 da 00 01 65 00 19 00 8b 87",
+      "note": "tests/test_dynet.py: test_system_builder_heard_configuring",
+      "expect": {
+        "kind": "config",
+        "text": "DALIMM2 box 25: reset"
+      }
+    },
+    {
+      "hex": "ac 02 80 da 00 01 65 00 19 08 93 8f",
+      "note": "tests/test_dynet.py: test_system_builder_heard_configuring",
+      "expect": {
+        "kind": "config",
+        "text": "DALIMM2 box 25: silence, listen to me"
+      }
+    },
+    {
+      "hex": "ac 04 9a da 00 01 65 00 19 00 00 00 1a 00 05 00 00 00 35 c2",
+      "note": "tests/test_dynet.py: test_system_builder_heard_configuring",
+      "expect": {
+        "kind": "config",
+        "text": "DALIMM2 box 25: read memory 0x1a (5 bytes)"
+      }
+    },
+    {
+      "hex": "ac 04 9c da 00 01 65 00 19 00 01 25 95 00 01 19 00 00 7d 7a",
+      "note": "tests/test_dynet.py: test_system_builder_heard_configuring",
+      "expect": {
+        "kind": "config",
+        "text": "DALIMM2 box 25: write memory 0x12595: 19"
+      }
+    },
+    {
+      "hex": "ac 05 9c da 00 01 65 00 19 00 00 00 1a 00 05 00 03 a9 f2 72 00 00 f7 d5",
+      "note": "tests/test_dynet.py: test_system_builder_heard_configuring",
+      "expect": {
+        "kind": "config",
+        "text": "DALIMM2 box 25: write memory 0x1a: 00 03 a9 f2 72"
+      }
+    },
+    {
+      "hex": "ac 03 a6 da 00 01 65 00 19 80 01 ff ff 00 fb 2d",
+      "note": "tests/test_dynet.py: test_system_builder_heard_configuring",
+      "expect": {
+        "kind": "config",
+        "text": "DALIMM2 box 25: write DALI properties"
+      }
+    },
+    {
+      "hex": "5c 65 49 4c 02 08 00 a0",
+      "note": "tests/test_dynet.py: test_dali_status_and_the_question_system_builder_asks",
+      "expect": {
+        "kind": "device",
+        "text": "DALIMM2 box 73: ch 9 asked: driver connected?"
+      }
+    },
+    {
+      "hex": "ac 04 83 65 00 49 65 00 49 00 01 04 00 09 00 09 01 00 30 a7",
+      "note": "tests/test_dynet.py: test_dali_status_and_the_question_system_builder_asks",
+      "expect": {
+        "kind": "dali_online",
+        "channel": 9,
+        "text": "DALI driver ch 9: Online"
+      }
+    },
+    {
+      "hex": "ac 04 83 65 00 49 65 00 49 00 01 03 00 09 00 09 00 00 27 a5",
+      "note": "tests/test_dynet.py: test_dali_status_and_the_question_system_builder_asks",
+      "expect": {
+        "kind": "dali_lamp_ok",
+        "channel": 9,
+        "text": "DALI driver ch 9: OK (status 0x00)"
+      }
+    },
+    {
+      "hex": "5c 65 49 4c 01 08 00 a1",
+      "note": "tests/test_dynet.py: test_dali_status_and_the_question_system_builder_asks",
+      "expect": {
+        "kind": "device",
+        "text": "DALIMM2 box 73: ch 9 asked: DALI status"
+      }
+    },
+    {
+      "hex": "ac 08 a3 65 00 49 da 00 01 02 00 11 00 00 20 0d 27 2a 02 52 00 00 00 10 11 90 0e 00 00 01 00 00 00 00 37 85",
+      "note": "tests/test_dynet.py: test_a_dali_bus_monitored_for_system_builder",
+      "expect": {
+        "kind": "dali_bus",
+        "channel": 9,
+        "text": "DALI ch 9 (short 8): query status → 0x00 (OK, lamp off) in 14 ms"
+      }
+    },
+    {
+      "hex": "ac 08 a3 65 00 49 da 00 01 02 00 11 00 00 20 0d 27 0a 00 19 00 00 00 10 47 a5 0d 00 00 01 47 00 00 00 8d bb",
+      "note": "tests/test_dynet.py: test_a_dali_bus_monitored_for_system_builder",
+      "expect": {
+        "kind": "dali_bus",
+        "channel": 36,
+        "text": "DALI ch 36 (short 35): query fade time and rate → fade time 4, rate 7 in 13 ms"
+      }
+    },
+    {
+      "hex": "ac 06 a3 65 00 49 da 00 01 02 00 0c 00 00 20 0d 27 21 02 23 00 00 00 10 0b a0 ff 41",
+      "note": "tests/test_dynet.py: test_a_dali_bus_monitored_for_system_builder",
+      "expect": {
+        "kind": "dali_bus",
+        "channel": 6,
+        "text": "DALI ch 6 (short 5): query actual level"
+      }
+    },
+    {
+      "hex": "ac 06 a3 65 00 49 da 00 01 02 00 0b 00 00 20 0d 27 21 02 30 00 00 00 01 00 00 68 93",
+      "note": "tests/test_dynet.py: test_a_dali_bus_monitored_for_system_builder",
+      "expect": {
+        "kind": "dali_bus",
+        "text": "DALI answer: 0x00 (to the frame before)"
+      }
+    },
+    {
+      "hex": "ac 06 a3 65 00 49 da 00 01 02 00 0c 00 00 20 0d 27 0b 03 42 00 00 00 10 ff 96 f8 35",
+      "note": "tests/test_dynet.py: test_a_dali_bus_monitored_for_system_builder",
+      "expect": {
+        "kind": "dali_bus",
+        "text": "DALI broadcast: query missing short address"
+      }
+    },
+    {
+      "hex": "ac 05 a3 da 00 01 65 00 49 02 00 05 00 00 00 21 00 00 01 00 00 00 b6 06",
+      "note": "tests/test_dynet.py: test_a_dali_bus_monitored_for_system_builder",
+      "expect": {
+        "kind": "dali_bus",
+        "text": "DALI bus monitoring: stop"
+      }
+    },
+    {
+      "hex": "ac 04 a3 65 00 49 da 00 01 02 00 04 00 00 01 21 00 00 03 04",
+      "note": "tests/test_dynet.py: test_a_dali_bus_monitored_for_system_builder",
+      "expect": {
+        "kind": "dali_bus",
+        "text": "DALI bus monitoring stopped"
+      }
+    },
+    {
+      "hex": "ac 08 a3 65 00 49 da 00 01 02 00 11 00 00 20 0d 27 2c 01 91 00 00 00 10 11 a0 0d 00 00 01 00 00 00 00 82 d4",
+      "note": "tests/test_dynet.py: test_a_dali_bus_monitored_for_system_builder",
+      "expect": {
+        "kind": "dali_bus",
+        "channel": 9,
+        "text": "DALI ch 9 (short 8): query actual level → 0 in 13 ms"
+      }
+    },
+    {
+      "hex": "ac 04 11 c3 00 46 00 0a ff 00 00 03 00 01 00 00 c8 00 75 9f",
+      "note": "tests/test_dynet.py: CHANNEL_TO_1",
+      "expect": {
+        "kind": "preset",
+        "area": 10,
+        "channel": 3,
+        "preset": 1,
+        "fade": 2.0,
+        "text": "area 10 ch 3: → preset 1 over 2 s"
+      }
+    },
+    {
+      "hex": "ac 04 11 c3 00 46 00 0a ff 00 00 03 00 04 00 00 c8 00 84 a2",
+      "note": "tests/test_dynet.py: CHANNEL_TO_4",
+      "expect": {
+        "kind": "preset",
+        "area": 10,
+        "channel": 3,
+        "preset": 4,
+        "fade": 2.0,
+        "text": "area 10 ch 3: → preset 4 over 2 s"
+      }
+    },
+    {
+      "hex": "1c 05 00 00 00 00 ff e0",
+      "note": "DyNet 1, made: area 5 to preset 1",
+      "expect": {
+        "kind": "preset",
+        "area": 5,
+        "preset": 1,
+        "fade": 0.0,
+        "text": "area 5: → preset 1"
+      }
+    },
+    {
+      "hex": "1c 05 00 0b 00 00 ff d5",
+      "note": "DyNet 1, made: area 5 to preset 6",
+      "expect": {
+        "kind": "preset",
+        "area": 5,
+        "preset": 6,
+        "fade": 0.0,
+        "text": "area 5: → preset 6"
+      }
+    },
+    {
+      "hex": "1c 07 00 04 00 00 ff da",
+      "note": "DyNet 1, made: area 7 off",
+      "expect": {
+        "kind": "off",
+        "area": 7,
+        "fade": 0.0,
+        "text": "area 7: off"
+      }
+    }
+  ]
+}
