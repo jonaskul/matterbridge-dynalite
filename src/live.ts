@@ -2,12 +2,19 @@
  * The gateway's DyNet TCP port held open, read as it comes.
  *
  * Connects again by itself when the connection drops, waiting longer each time
- * it fails (up to a minute). Reading only: nothing is ever written to it.
+ * it fails (up to a minute). A gateway routing its own messages to the port
+ * asks "who are you?" about every three seconds: once that has been heard, a
+ * port silent for longer than `silenceMs` is taken for a dead connection (a
+ * gateway restarted, a cable out) and connected again, rather than waiting the
+ * many minutes TCP takes to notice. Reading only: nothing is ever written to it.
  */
 
 import net from 'node:net';
 
-import { type DynetEvent, DynetStreamDecoder } from './dynet.js';
+import { type DynetEvent, DynetStreamDecoder, isHeartbeat } from './dynet.js';
+
+/** Silence after which a port that has been sending heartbeats is taken for dead, ms. */
+export const SILENCE_MS = 30_000;
 
 export interface LiveOptions {
   host: string;
@@ -16,6 +23,8 @@ export interface LiveOptions {
   connectTimeoutMs?: number;
   /** The longest wait between tries, in milliseconds. */
   maxRetryMs?: number;
+  /** Silence after which a port that has been sending heartbeats is connected again, in milliseconds. */
+  silenceMs?: number;
   onEvent: (event: DynetEvent) => void;
   onConnected?: (connected: boolean) => void;
   onError?: (message: string) => void;
@@ -59,9 +68,16 @@ export class DynetLive {
       this.retryMs = 1000;
       this.setConnected(true);
     });
-    socket.on('timeout', () => socket.destroy(new Error('no connection in time')));
+    let beating = false; // heartbeats heard on this connection: silence means something now
+    socket.on('timeout', () =>
+      socket.destroy(new Error(beating ? `nothing in ${(this.options.silenceMs ?? SILENCE_MS) / 1000} s from a port that sends heartbeats` : 'no connection in time')),
+    );
     socket.on('data', (data: Buffer) => {
       for (const event of decoder.feed(data)) {
+        if (!beating && isHeartbeat(event)) {
+          beating = true;
+          socket.setTimeout(this.options.silenceMs ?? SILENCE_MS); // reset by every byte that comes
+        }
         try {
           this.options.onEvent(event);
         } catch (err) {

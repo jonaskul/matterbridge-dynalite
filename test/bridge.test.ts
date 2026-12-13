@@ -71,6 +71,29 @@ describe('the devices of a gateway', () => {
     await new GatewayBridge(gateways[0], failing, { light: () => undefined, thermostat: () => undefined }, log, { readAfterMs: 0, staggerMs: 0 }).refreshAll();
     expect(warnings).toEqual([expect.stringMatching(/1 of 1 areas did not answer \(timed out\)\. Is 50000 the gateway's web server\?/)]);
   });
+
+  it('stop asking a gateway that does not answer, until the next reading', async () => {
+    const areas = [1, 2, 3, 4, 5, 6].map((area) => ({ area }));
+    const { gateways } = readConfig({ gateways: [{ name: 'Home', host: 'gw', areas }] });
+    const warnings: string[] = [];
+    const getPreset = vi.fn(async () => Promise.reject(new Error('timed out')));
+    const log = { info: () => undefined, debug: () => undefined, warn: (m: string) => void warnings.push(m) };
+    const bridge = new GatewayBridge(gateways[0], { getPreset } as unknown as GatewayApi, { light: () => undefined, thermostat: () => undefined }, log, { readAfterMs: 0, staggerMs: 0 });
+    await bridge.refreshAll();
+    expect(getPreset).toHaveBeenCalledTimes(3);
+    expect(warnings).toEqual([expect.stringMatching(/3 of 6 areas did not answer \(timed out\)\. After 3 in a row, the other 3 are left to the next reading\./)]);
+  });
+
+  it('are not read twice over when a reading is still going', async () => {
+    const { bridge, api } = setup();
+    let answer: (p: number) => void = () => undefined;
+    vi.mocked(api.getLevel).mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    const first = bridge.refreshAll();
+    await bridge.refreshAll(); // left out: the first is waiting on the gateway
+    answer(40);
+    await first;
+    expect(api.getLevel).toHaveBeenCalledTimes(2); // area 9's two channels, once each
+  });
 });
 
 describe('the bus', () => {
@@ -123,6 +146,16 @@ describe('the bus', () => {
     bridge.handleEvent(decode(bytes('ac 03 01 c3 00 46 00 09 ff 00 05 00 00 00 ' + checksumOf('ac 03 01 c3 00 46 00 09 ff 00 05 00 00 00'))));
     await vi.advanceTimersByTimeAsync(200);
     expect(api.getLevel).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads the channels after a channel is faded to a preset (0x11)', async () => {
+    const { bridge, api, lights } = setup();
+    bridge.handleEvent(decode(dynet2Packet([0xac, 0x04, 0x11, 0xc3, 0x00, 0x24, 0x00, 0x09, 0xff, 0x00, 0x00, 0x01, 0x00, 0x04, 0x00, 0x00, 0xc8, 0x00]))); // ch 1 → preset 4 over 2 s
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(api.getLevel).not.toHaveBeenCalled(); // not before the fade is done
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(api.getLevel).toHaveBeenCalledTimes(2);
+    expect(lights[0]).toEqual(['dynalite-home-a9-c1', { on: true, level: 40 }]);
   });
 
   it('leaves alone an area it does not show', () => {

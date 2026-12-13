@@ -60,6 +60,8 @@ The plugin has a settings page of its own: the globe button by the plugin in Mat
 
 Saved settings take effect when Matterbridge restarts. Matterbridge's own configuration dialog edits the same settings.
 
+The page never shows a saved gateway password: it stands as dots, and left as it is, it keeps the saved one. Anyone who can open Matterbridge's frontend can still change the settings and have the plugin try any address and port, so set a password for the frontend (Matterbridge's *Settings*) if others can reach it on your network.
+
 ### The settings file
 
 Everything is set in the plugin's settings in the Matterbridge frontend, and saved as `matterbridge-dynalite.config.json`:
@@ -145,16 +147,17 @@ npm test
 
 The tests cover the DyNet decoding (with packets captured from real gateways), the HTTP client and the TCP connection against local fakes, and the platform inside a real matter.js server with Matterbridge's test harness.
 
+`test/vectors/vectors.json` holds the DyNet test vectors shared with the Python decoder ([dynet-py](https://github.com/jonaskul/dynet-py), private), taken at a tag: every packet this decoder reads must be read as there. `scripts/update-vectors.sh vX.Y.Z` takes a newer tag (and notes it, with the file's hash, in `test/vectors/VERSION`); look at the diff before committing, since this repository is public.
+
 To try a local build in Matterbridge, run `matterbridge -add /path/to/matterbridge-dynalite` and restart it.
 
 ### Releasing
 
 1. Set the new version in `package.json` (and in `CHANGELOG.md`), and push it.
-2. Make a GitHub release with the tag `v<version>`, e.g. `v0.1.0`.
-
+2. Make a GitHub release with the tag `v<version>`, e.g. `v0.1.0` (or run *Publish* by hand on main, which makes the release).
 3. Approve it on npmjs.com (*Staged Packages*, with 2FA) or with `npm stage approve <id>`.
 
-The *Publish* workflow tests it and stages it on npm through trusted publishing (no token in the repository); nothing goes live until a maintainer approves it. A release marked as a pre-release goes out under the `next` tag, so Matterbridge keeps offering the last full release.
+The *Publish* workflow tests, builds and packs it in a job that cannot publish, then stages that tarball on npm through trusted publishing (no token in the repository) from a job that installs nothing but a pinned npm; nothing goes live until a maintainer approves it. The tarball's sha256 is in the first job's log, to compare with what npm shows before approving. A release marked as a pre-release goes out under the `next` tag, so Matterbridge keeps offering the last full release.
 
 ## Licence
 

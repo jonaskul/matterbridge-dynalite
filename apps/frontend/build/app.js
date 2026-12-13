@@ -182,7 +182,12 @@ function gatewayCard(gw, i) {
         field('Read every area every … minutes', number(gw, 'pollMinutes', { min: 1, max: 1440, placeholder: gw.dynetPort ? '60' : '5' }), 'A check with live updates; the only source without.'),
         field('Fade for commands, seconds', number(gw, 'fadeSeconds', { min: 0, max: 600, step: 0.1, placeholder: '2' })),
         field('Username', text(gw, 'username', { autocomplete: 'off' }), 'Only if the gateway asks for one.'),
-        field('Password', h('input', { type: 'password', value: gw.password ?? '', autocomplete: 'new-password', oninput: (e) => set(gw, 'password', e.target.value || undefined) })),
+        // A saved password comes as dots, never itself; left as it is, the saved one is kept.
+        field(
+          'Password',
+          h('input', { type: 'password', value: gw.password ?? '', autocomplete: 'new-password', oninput: (e) => set(gw, 'password', e.target.value || undefined) }),
+          gw.password === '\u2022'.repeat(8) ? 'Saved. Leave it to keep it.' : undefined,
+        ),
       ),
       h('div', { class: 'inline', style: 'margin-top:10px' }, check(gw, 'https', 'HTTPS'), check(gw, 'allowSelfSigned', 'Accept its self-signed certificate')),
     ),

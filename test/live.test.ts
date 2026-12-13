@@ -9,6 +9,7 @@ import { DynetLive } from '../src/live.js';
 const bytes = (h: string) => Buffer.from(h.replace(/\s+/g, ''), 'hex');
 const TEMP = bytes('ac 03 57 c3 00 46 00 12 ff 0c 17 27 00 00 ff 6a');
 const PRESET = bytes('ac 03 01 c3 00 46 00 18 ff 00 05 00 00 c8 f0 9d');
+const HEARTBEAT = bytes('ac 04 82 c3 00 46 aa 55 55 00 0c 00 00 00 00 00 00 00 c8 9b');
 
 let server: net.Server | undefined;
 let live: DynetLive | undefined;
@@ -54,6 +55,25 @@ describe('the DyNet port', () => {
     expect(events.map((e) => e.kind)).toEqual(['temperature', 'preset']);
     expect(states.slice(0, 3)).toEqual([true, false, true]);
     expect(live.connected).toBe(true);
+  });
+
+  it('connects again when a port that sent heartbeats goes silent, but not a port that never did', async () => {
+    let connections = 0;
+    server = net.createServer((socket) => {
+      connections++;
+      if (connections === 1) socket.write(HEARTBEAT); // then nothing, though the connection stays up
+      else socket.write(PRESET); // never a heartbeat: quiet is fine here
+    });
+    await new Promise<void>((r) => server!.listen(0, '127.0.0.1', r));
+    const port = (server.address() as AddressInfo).port;
+
+    const states: boolean[] = [];
+    live = new DynetLive({ host: '127.0.0.1', port, maxRetryMs: 20, silenceMs: 100, onEvent: () => undefined, onConnected: (up) => states.push(up) });
+    live.start();
+    await until(() => connections === 2 && live!.connected);
+    await new Promise((r) => setTimeout(r, 300)); // three silences long
+    expect(connections).toBe(2);
+    expect(states).toEqual([true, false, true]);
   });
 
   it('keeps trying a gateway that is not there, and stops when told', async () => {

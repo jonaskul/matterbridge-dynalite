@@ -31,6 +31,9 @@
  *
  *     0x10  a channel set to a level: channel at 10–11, level at 12 (out of
  *           254), fade at 14–16 in hundredths
+ *     0x11  a channel faded to a preset (DyNet 1's 0x6B): channel at 10–11
+ *           (0xFFFF for all), preset (1-based) at 12–13, fade at 14–16 as in
+ *           0x10
  *     0x20  "which preset is the area at?"
  *     0x22  "which level is the channel at?": channel at 10–11
  *     0x23  the answer: kind at 9 (2 a preset, 0 a channel), channel at
@@ -281,6 +284,10 @@ function decodeDynet2(packet: Uint8Array): DynetEvent {
   }
   if (cmd === 0x10 && len >= 20) {
     return { kind: 'channel', area, channel, level: dynet2Percent(r[12]), fade: ((r[14] << 16) | (r[15] << 8) | r[16]) * 0.01, packet };
+  }
+  if (cmd === 0x11 && len >= 20) {
+    const fade = ((r[14] << 16) | (r[15] << 8) | r[16]) * 0.01;
+    return { kind: 'preset', area, preset: (r[12] << 8) | r[13], fade, ...(channel === 0xffff ? {} : { channel }), packet };
   }
   if (cmd === 0x20 && len >= 12) return { kind: 'request', area, asks: 'preset', packet };
   if (cmd === 0x22 && len >= 16) return { kind: 'request', area, asks: 'level', channel, packet };

@@ -21,6 +21,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import initializePlugin from '../src/module.js';
+import { PASSWORD_KEPT } from '../src/config.js';
 import { type DynalitePlatform, levelToPercent, percentToLevel, uniqueName } from '../src/platform.js';
 
 const bytes = (h: string) => Buffer.from(h.replace(/\s+/g, ''), 'hex');
@@ -29,6 +30,9 @@ let httpServer: http.Server;
 let dynetServer: net.Server;
 let busSocket: net.Socket | undefined;
 const commands: string[] = [];
+const reads: string[] = [];
+/** The gateway refusing commands (HTTP 500), as when its web server is busy or its password is wrong. */
+let refuseCommands = false;
 let platform: DynalitePlatform;
 
 function until(cond: () => boolean, ms = 5000): Promise<void> {
@@ -50,9 +54,14 @@ beforeAll(async () => {
     const url = new URL(req.url ?? '/', 'http://gw');
     const q = url.searchParams;
     if (url.pathname === '/SetDyNet.cgi') {
+      if (refuseCommands) {
+        res.statusCode = 500;
+        return res.end();
+      }
       commands.push(q.toString());
       return res.end('.');
     }
+    reads.push(q.toString());
     if (q.has('tptr')) return res.end('t=21.00');
     if (q.has('tpsp')) return res.end('t=20.00');
     if (q.has('c')) return res.end('l=40');
@@ -76,6 +85,8 @@ beforeAll(async () => {
       {
         name: 'Home',
         host: `127.0.0.1:${(httpServer.address() as AddressInfo).port}`,
+        username: 'admin',
+        password: 'hemmelig',
         dynetPort: (dynetServer.address() as AddressInfo).port,
         areas: [
           { area: 9, name: 'Stairs', type: 'light', channels: [{ channel: 1 }] },
@@ -128,6 +139,18 @@ describe('the platform', () => {
     await light.executeCommandHandler('off', {} as never, 'onOff' as never, {} as never, light as never);
     expect(commands).toEqual(['a=9&c=1&l=50&f=1000&j=255', 'a=9&c=1&l=0&f=2000&j=255']);
   });
+
+  it('tells Matter when the gateway does not take a command, and reads the light back', async () => {
+    const light = endpoint('dynalite-home-a9-c1');
+    reads.length = 0;
+    refuseCommands = true;
+    try {
+      await expect(light.executeCommandHandler('on', {} as never, 'onOff' as never, {} as never, light as never)).rejects.toThrow(/HTTP 500/);
+    } finally {
+      refuseCommands = false;
+    }
+    await until(() => reads.includes('a=9&c=1&j=255'), 4000);
+  });
 });
 
 describe("the plugin's own page", () => {
@@ -150,6 +173,22 @@ describe("the plugin's own page", () => {
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ name: 'matterbridge-dynalite', gateways }));
     expect(restart).toHaveBeenCalled();
     expect((await platform.onFetch('PUT', 'config', undefined, {})) as object).toEqual({ saved: false, problems: ['No gateways sent.'] });
+    save.mockRestore();
+    restart.mockRestore();
+  });
+
+  it('never gives out the gateway password, and keeps it when sent back as it was given', async () => {
+    const config = (await platform.onFetch('GET', 'config')) as { gateways: Array<{ password?: string }> };
+    expect(config.gateways[0].password).toBe(PASSWORD_KEPT);
+    expect(JSON.stringify(config)).not.toContain('hemmelig');
+
+    const save = vi.spyOn(platform, 'saveConfig').mockImplementation(() => undefined);
+    const restart = vi.spyOn(platform, 'wssSendRestartRequired').mockImplementation(() => undefined);
+    const sent = (password: string) => [{ ...config.gateways[0], password }];
+    await platform.onFetch('PUT', 'config', undefined, { gateways: sent(PASSWORD_KEPT) });
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ gateways: [expect.objectContaining({ password: 'hemmelig' })] }));
+    await platform.onFetch('PUT', 'config', undefined, { gateways: sent('nytt') });
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ gateways: [expect.objectContaining({ password: 'nytt' })] }));
     save.mockRestore();
     restart.mockRestore();
   });

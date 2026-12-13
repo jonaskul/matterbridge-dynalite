@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { deviceId, readConfig } from '../src/config.js';
+import { deviceId, PASSWORD_KEPT, readConfig, withoutPasswords, withPassword } from '../src/config.js';
 
 describe('the configuration', () => {
   it('fills in defaults', () => {
@@ -59,5 +59,27 @@ describe('the configuration', () => {
   it('gives every device a stable identity', () => {
     expect(deviceId('12D Home!', 9, 1)).toBe('dynalite-12d-home-a9-c1');
     expect(deviceId('12D Home!', 18)).toBe('dynalite-12d-home-a18');
+  });
+});
+
+describe('passwords on the plugin page', () => {
+  const saved = [
+    { name: 'Home', host: '10.0.0.5', password: 'secret' },
+    { name: 'Cabin', host: '10.0.1.5' },
+  ];
+
+  it('are never given out, only marked as set', () => {
+    expect(withoutPasswords(saved)).toEqual([
+      { name: 'Home', host: '10.0.0.5', password: PASSWORD_KEPT },
+      { name: 'Cabin', host: '10.0.1.5' },
+    ]);
+    expect(withoutPasswords(undefined)).toEqual([]);
+  });
+
+  it('come back from what is saved, by name or, renamed, by address', () => {
+    expect(withPassword({ name: 'home', host: 'x', password: PASSWORD_KEPT }, saved)).toEqual({ name: 'home', host: 'x', password: 'secret' });
+    expect(withPassword({ name: 'Hjem', host: '10.0.0.5', password: PASSWORD_KEPT }, saved)).toEqual({ name: 'Hjem', host: '10.0.0.5', password: 'secret' });
+    expect(withPassword({ name: 'Other', host: 'y', password: PASSWORD_KEPT }, saved)).toEqual({ name: 'Other', host: 'y' });
+    expect(withPassword({ name: 'Home', password: 'new' }, saved)).toEqual({ name: 'Home', password: 'new' });
   });
 });
