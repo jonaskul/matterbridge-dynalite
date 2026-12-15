@@ -125,7 +125,10 @@ group('DyNet 1', () => {
     expect(decode(dynet1Packet(3, 0x04, 50))).toMatchObject({ kind: 'off', fade: 1 });
     expect(decode(dynet1Packet(12, 0x60, 2, 0x01, 0xff))).toMatchObject({ kind: 'channel', channel: 3, level: 100, current: 0, reported: true });
     expect(decode(dynet1Packet(1, 0x81, 0x80, 0x00, 100))).toMatchObject({ kind: 'channel', channel: 6, fade: 2 });
-    expect(decode(dynet1Packet(1, 0x73, 1, 0x01, 3))).toMatchObject({ kind: 'channel', channel: 2, level: 100, fade: 3 });
+    // 0x71 counts tenths of a second, 0x72 seconds, 0x73 minutes.
+    expect(decode(dynet1Packet(1, 0x73, 1, 0x01, 3))).toMatchObject({ kind: 'channel', channel: 2, level: 100, fade: 180 });
+    expect(decode(dynet1Packet(1, 0x72, 1, 0x01, 10))).toMatchObject({ kind: 'channel', fade: 10 });
+    expect(decode(dynet1Packet(1, 0x71, 1, 0x01, 10))).toMatchObject({ kind: 'channel', fade: 1 });
     const all = decode(dynet1Packet(1, 0x71, 0xff, 0xff, 0));
     expect(all).toMatchObject({ kind: 'channel', level: 0 });
     expect('channel' in all && all.channel).toBeFalsy();

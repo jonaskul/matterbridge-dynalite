@@ -200,7 +200,8 @@ export function decode(packet: Uint8Array): DynetEvent {
   return decodeDynet1(packet);
 }
 
-const FADE_STEP: Record<number, number> = { 0x71: 0.02, 0x72: 0.1, 0x73: 1.0 };
+// By Dynalite's "Basic DyNet Opcodes": 0x71 fades in steps of 0.1 s, 0x72 of 1 s, 0x73 of 1 min.
+const FADE_STEP: Record<number, number> = { 0x71: 0.1, 0x72: 1.0, 0x73: 60.0 };
 
 function decodeDynet1(packet: Uint8Array): DynetEvent {
   const area = packet[1];
