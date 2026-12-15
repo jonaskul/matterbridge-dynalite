@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.2.2 — 2026-12-15
+## 0.2.3 — 2026-12-15
+
+The first release since 0.2.1: 0.2.2 was tagged with the package still at 0.2.1 and never reached npm.
 
 - A DyNet2 0x10 with 03 at byte 9 (a button held to dim, let go) is a fade stopped: the area's channels are read back. It was read as the channel going to 0 %, which switched the light off in Matter.
 - DyNet2 0x11, a channel faded to a preset (as a wall panel does), is read: the channel lights are read back once the fade is done, not at the next poll (an hour when live).
