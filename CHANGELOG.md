@@ -9,6 +9,7 @@
 - The DyNet port is connected again after 30 s of silence once it has sent heartbeats, rather than after the many minutes TCP keepalive takes to notice a dead connection.
 - The settings page no longer gets the gateway password: a saved one shows as dots and is kept when left as it is. The README asks for a password on Matterbridge's frontend if others can reach it.
 - Publishing: checked, built and packed in a job that cannot publish; only the tarball reaches the job with npm's publishing token, which installs nothing but a pinned npm and runs by hand on main only. CI installs with `npm ci`; actions are pinned to commits and kept current by Dependabot.
+- DyNet 1 0x71, 0x72 and 0x73 (a channel faded to a level) have their fade in steps of 0.1 s, 1 s and 1 min, as Dynalite documents them. They were read as 0.02 s, 0.1 s and 1 s.
 - Tests: the DyNet test vectors shared with the Python decoder (dynet-py v0.1.3) are read too.
 
 ## 0.2.1 — 2026-11-08
