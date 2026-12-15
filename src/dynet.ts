@@ -29,8 +29,9 @@
  *
  * Read from the traffic around a gateway's own commands and reads:
  *
- *     0x10  a channel set to a level: channel at 10–11, level at 12 (out of
- *           254), fade at 14–16 in hundredths
+ *     0x10  a channel set to a level: 02 at 9, channel at 10–11, level at 12
+ *           (out of 254), fade at 14–16 in hundredths. With 03 at 9 the fade
+ *           stopped: a button held to dim, let go
  *     0x11  a channel faded to a preset (DyNet 1's 0x6B): channel at 10–11
  *           (0xFFFF for all), preset (1-based) at 12–13, fade at 14–16 as in
  *           0x10
@@ -282,7 +283,8 @@ function decodeDynet2(packet: Uint8Array): DynetEvent {
     const two = (b: number) => b.toString(16).padStart(2, '0');
     return { kind: 'time', clock: `${two(r[11])}:${two(r[12])}:${two(r[13])}`, packet };
   }
-  if (cmd === 0x10 && len >= 20) {
+  if (cmd === 0x10 && len >= 20 && r[9] === 0x03) return { kind: 'stop', area, channel, packet };
+  if (cmd === 0x10 && len >= 20 && r[9] === 0x02) {
     return { kind: 'channel', area, channel, level: dynet2Percent(r[12]), fade: ((r[14] << 16) | (r[15] << 8) | r[16]) * 0.01, packet };
   }
   if (cmd === 0x11 && len >= 20) {

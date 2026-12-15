@@ -125,6 +125,19 @@ describe('the bus', () => {
     expect(api.getLevel).not.toHaveBeenCalled();
   });
 
+  it('reads the level back when a held button is let go, rather than switching off', async () => {
+    const { bridge, api, lights } = setup();
+    bridge.handleEvent(decode(dynet2Packet([0xac, 0x04, 0x10, 0xc3, 0x00, 0x24, 0x00, 0x09, 0xff, 0x02, 0x00, 0x01, 0xfe, 0x00, 0x00, 0x00, 0xc8, 0x00]))); // ch 1 → 100 % over 2 s
+    bridge.handleEvent(decode(dynet2Packet([0xac, 0x04, 0x10, 0xc3, 0x00, 0x24, 0x00, 0x09, 0xff, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]))); // let go: the fade stopped
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(lights).toEqual([
+      ['dynalite-home-a9-c1', { on: true, level: 100 }],
+      ['dynalite-home-a9-c1', { on: true, level: 40 }], // where it stopped, as read back
+      ['dynalite-home-a9-c2', { on: false }], // the area's other channel, read with it
+    ]);
+    expect(api.getLevel).toHaveBeenCalled();
+  });
+
   it('takes from an answer given mid-fade where the channel is going', () => {
     const { bridge, lights } = setup();
     // Seen on 12D, asked 50 ms into a fade from 4.7 % to 9.8 %: now 0C at 14, going to 19 at 15.
