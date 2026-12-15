@@ -52,8 +52,8 @@
     "dev:link": "npm link matterbridge"
   },
   "devDependencies": {
-    "@types/node": "^22.10.0",
-    "typescript": "^5.6.3",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
     "vitest": "^5.0.4"
   }
 }
